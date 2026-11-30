@@ -1,0 +1,1002 @@
+SCHULPORTAL – INSTALLATION
+==========================
+
+Inhalt dieses Ordners
+---------------------
+  index.html   Die Website (Oberfläche)
+  api.php      Der Server-Teil: Anmeldung, Rechteprüfung, Datenbank, Dateien
+  config.php   Einstellungen (Datenordner, max. Dateigröße, Anmeldedauer)
+  .htaccess    Sicherheitseinstellungen für Apache-Server
+  .user.ini    PHP-Einstellungen für große Uploads (bis 250 MB)
+  data/        Hier entstehen Datenbank und hochgeladene Dateien (gesperrt)
+
+Hinweis für Mac: Dateien mit Punkt am Anfang (.htaccess, .user.ini) sind
+im Finder unsichtbar. Mit Cmd + Shift + . (Punkt) kannst du sie einblenden.
+Sie MÜSSEN mit hochgeladen werden!
+
+
+Voraussetzungen beim Webhoster
+------------------------------
+  - PHP 7.4 oder neuer (empfohlen: 8.1+) mit "pdo_sqlite" (fast immer aktiv)
+  - Apache-Webserver (Standard bei den meisten Hostern, z. B. IONOS,
+    Strato, all-inkl, Hostinger, netcup Webhosting)
+  - SSL-Zertifikat (HTTPS) – bei fast allen Hostern kostenlos (Let's Encrypt)
+  - KEINE MySQL-Datenbank nötig
+
+
+Installation in 4 Schritten
+---------------------------
+1. Den kompletten Ordner (inkl. .htaccess und data/) per FTP/SFTP oder im
+   Dateimanager des Hosters hochladen, z. B. nach /schulportal/
+2. Sicherstellen, dass der Ordner "data" für PHP beschreibbar ist
+   (Rechte 755 oder 775 – meist schon automatisch richtig).
+3. https://deine-domain.de/schulportal/ aufrufen.
+   Beim ersten Aufruf erscheint die "Ersteinrichtung":
+   Dort legst du das erste Verwaltungskonto (Admin) an.
+4. Als Admin unter "Benutzerverwaltung" Lehrkräfte und Schüler*innen anlegen.
+   Danach Teams/Kurse erstellen (oder Lehrkräfte machen das selbst).
+   Die Startpasswörter gibst du den Personen persönlich weiter –
+   sie können sie danach unter "Mein Profil" ändern.
+
+Sicherheits-Check nach der Installation:
+   https://deine-domain.de/schulportal/data/schulportal.sqlite
+   muss "403 Forbidden" anzeigen. Lädt stattdessen eine Datei herunter,
+   unterstützt der Server keine .htaccess (z. B. nginx) – dann in
+   config.php DATA_DIR auf einen Ordner AUSSERHALB des Web-Ordners setzen.
+
+
+Große Dateien (bis 250 MB)
+--------------------------
+Das Portal erlaubt Dateien bis 250 MB (einstellbar in config.php,
+MAX_UPLOAD_MB). Zusätzlich muss der Hoster so große Uploads zulassen:
+  - .user.ini und .htaccess setzen das automatisch – das klappt bei den
+    meisten Hostern. Änderungen an .user.ini wirken nach ca. 5 Minuten.
+  - Klappt das nicht, zeigt das Portal Lehrkräften unter "Dateien" einen
+    Hinweis mit dem tatsächlichen Limit. Dann im Kundenmenü des Hosters
+    (PHP-Einstellungen) "upload_max_filesize" auf 250M und
+    "post_max_size" auf 260M setzen.
+  - Webspace-Speicherplatz beachten: Viele Pakete haben nur 10–50 GB.
+
+
+Erste Einstellungen nach der Installation
+-----------------------------------------
+  - Stundenplan → "Zeiten & Pausen": Beginn/Ende jeder Stunde festlegen.
+    Pausen ergeben sich aus der Lücke zwischen zwei Stunden.
+  - Der Stundenplan wird pro Kalenderwoche geplant. Mit "Woche kopieren"
+    lässt sich eine fertige Woche in beliebige Folgewochen übernehmen.
+  - Teams: Unter jedem Team (z. B. "OTA 25/28") können Unterteams angelegt
+    werden, z. B. eine Gruppe pro Lehrkraft (Tab "Unterteams").
+  - Krankmeldungen: Schüler*innen melden sich über "Krank melden" krank;
+    Lehrkräfte mit dem Recht "Fehlzeiten verwalten" bestätigen oder lehnen
+    ab (Seite "Fehlzeiten"). Erst bestätigte Meldungen zählen als Fehltage.
+  - Fehlzeiten → "Fehlzeiten-Regeln": Ausbildungstage (Theorie/Praxis) und
+    erlaubte Fehlzeit in % eintragen – als Standard für alle Kurse oder
+    eigene Regel pro Kurs. Erst dann sehen Schüler*innen, wie viele Tage
+    sie noch fehlen dürfen. Bitte die Werte aus der gültigen
+    Ausbildungs- und Prüfungsverordnung bzw. Schulordnung übernehmen.
+
+
+Update einer bestehenden Installation
+-------------------------------------
+Einfach alle Dateien erneut hochladen (data/ bleibt, wie es ist) – auch die
+neue Datei ms-callback.php. Die
+Datenbank wird beim ersten Aufruf automatisch aktualisiert. Bereits
+eingetragene Stundenplan-Einträge aus älteren Versionen landen dabei in
+der Kalenderwoche, in der das Update passiert.
+Tipp: Vorher in der Benutzerverwaltung ein Backup herunterladen.
+Nach dem Hochladen lädt sich die Seite bei allen Nutzer*innen automatisch
+neu (keine alte Version aus dem Browser-Cache).
+Beim Update auf die Version mit Fehlstunden bekommen bereits eingetragene
+Fehlzeiten automatisch 8 Stunden pro Werktag (bei Bedarf anpassen).
+
+
+Rollen
+------
+  - Verwaltung (Admin): darf alles.
+  - Entwicklung: darf alles wie die Verwaltung (Benutzer, Teams, Stundenplan,
+    Einstellungen, Backup) – Noten, Praxisnoten und Fehlzeiten aller
+    Schüler*innen sind aber ausgeblendet und gesperrt (auch im Backup),
+    ebenso der Azubi-Ordner.
+  - Lehrkraft: Rechte einzeln einstellbar (Stundenplan, Noten, Fehlzeiten,
+    Teams, Infos).
+  - Schüler*in: sieht eigene Daten, Teams, Termine, Aufgaben, Nachrichten.
+Alle melden sich auf derselben Anmeldeseite an.
+
+
+Funktionen im Überblick
+-----------------------
+  Stundenplan pro KW (mit Status Vertretung/Raumänderung/Entfällt und
+  Farbe pro Stunde), Termine & Kalender (für alle, ein Team oder privat –
+  Schüler*innen nur privat), Praxisbegleitungen (Planung für ganzen Kurs
+  oder einzelne Schüler*innen), Profil- und Teambilder, Lesebestätigung
+  in Chats und Nachrichten, Aufgaben mit Abgabe und Feedback, Infos mit
+  Anheften/Lesebestätigung/Umfrage, Teams mit Unterteams, Chat, Dateien &
+  Ordner, private Nachrichten, Noten (mit Kompetenzschwerpunkt KS I–VIII) & Praxisnoten (auch als Sammeleingabe
+  für einen ganzen Kurs), Fehlzeiten mit Tagen UND Fehlstunden (auch stundenweise, z. B. 3 Std.)
+  und Kontingent-Anzeige,
+  Krankmeldung durch Schüler*innen, Druckansicht der Notenübersicht,
+  Farben und Standard-Fächer pro Lehrkraft, Hell/Dunkel und Akzentfarbe.
+
+
+Planung (für Lehrkräfte)
+------------------------
+  - Stundenplan: Stunden per Drag & Drop verschieben (mit Strg/Alt kopieren),
+    "Serie / Block" plant wöchentlich, alle 2 Wochen oder als Unterrichtsblock
+    über einen Zeitraum. Der Planungsassistent prüft Doppelbelegungen von
+    Lehrkräften und Räumen sowie Abwesenheiten und schlägt freie Lehrkräfte
+    und Räume vor. Jede Stunde kann einer Lehrplan-Einheit zugeordnet werden.
+  - Lehrpläne: Curricula mit Lernfeldern/Modulen/Einheiten, Soll-Stunden (UE)
+    und Kompetenzschwerpunkten; Kursen zuordnen; Soll/Ist (erteilt + geplant)
+    wird automatisch aus dem Stundenplan berechnet.
+  - Einsatzplanung: Planungstafel je Kurs – in einer Zeile ziehen legt einen
+    Einsatz an, Balken ziehen verschiebt ihn. Überschneidungen werden markiert.
+    Reiter "Kapazitäten": Belegung jeder Einrichtung je Woche (frei/voll/über-
+    bucht). Azubis sehen ihre Einsätze unter "Mein Einsatzplan".
+  - Soll-Ist-Auswertung: Pflichtstunden je Fachgebiet für den ganzen Kurs
+    inkl. geplanter Einsätze, PA-Erfüllung und Fehlzeiten-Ampel; CSV-Export.
+
+Verwaltung
+----------
+  - Zeugnisse & Berichte: Standardvorlagen (Zwischen-, Jahres-, Abschluss-
+    zeugnis, Leistungsübersicht, Fehlzeitenbescheinigung, Praxisnachweis)
+    oder eigene Vorlagen aus Bausteinen mit Platzhaltern ({{name}}, {{kurs}},
+    {{schnitt_theorie}} …). Einzeln oder für den ganzen Kurs drucken / PDF.
+  - Notenberechnung: Gewichtung je Leistungsart, Durchschnitt aus allen Noten
+    oder erst je Fach, Nachkommastellen, Rundung, Bestehensgrenze und ab
+    wann die Fehlzeiten-Ampel warnt.
+  - Serienkommunikation: Empfänger*innen nach Kurs/Gruppe wählen, Text mit
+    Platzhaltern, Versand als Portal-Nachricht, E-Mail und/oder Brief (PDF,
+    optional mit angehängtem Zeugnis/Bericht). Vorlagen und Versandprotokoll.
+    E-MAIL: in config.php die Zeile  define('MAIL_FROM', '');  um eine
+    Absenderadresse ergänzen, z. B. define('MAIL_FROM', 'schulportal@deine-
+    domain.de'); – der Server muss PHP mail() unterstützen. E-Mail-Adressen
+    der Nutzer*innen werden in der Benutzerverwaltung eingetragen.
+  - Bewerbungen: Kanban-Board (neu → Prüfung → Gespräch → Zusage/Absage),
+    Unterlagen hochladen, Bewertung, Gesprächstermin; "Als Azubi übernehmen"
+    legt das Schülerkonto an und übernimmt die Unterlagen in die Schülerakte.
+  - Stammdaten: Kurse, Räume & Ressourcen, Einrichtungen mit Plätzen,
+    Fachgebieten und Praxisanleiter*innen, Abwesenheiten von Lehrkräften.
+  - Schülerakte: Dokumente je Azubi (Vertrag, Zeugnisse, Nachweise …) im
+    Schülerprofil; Azubis sehen ihre eigenen Dokumente unter "Mein Profil".
+  - Übersicht anpassen: Jede*r wählt die Bausteine der Startseite und ihre
+    Reihenfolge (z. B. Fehlzeiten-Ampel, Einsatzwechsel, Konflikte, Fristen).
+  - Neue Rechte (Benutzerverwaltung): Lehrpläne & Räume, Einsatzplanung,
+    Zeugnisse & Notenberechnung, Serienkommunikation, Schülerakte,
+    Bewerbungen. Lehrkräfte haben standardmäßig alle außer "Bewerbungen".
+
+Mein Kalender (für alle)
+------------------------
+Jede Person hat unter "Mein Kalender" eine Wochen- und Monatsansicht. Dort
+erscheinen eigene Termine, Unterricht (Lehrkräfte: eigene Stunden,
+Schüler*innen: Kursstunden), Praxiseinsätze und Fristen.
+- Neuer Termin: "+ Termin" oder in der Wochenansicht in eine freie Stelle
+  klicken (Uhrzeit wird übernommen).
+- "Blockiert mich" (nur Lehrkräfte, standardmäßig an): Der Termin macht die
+  Lehrkraft in der Stundenplanung für diese Zeit "nicht verfügbar". Das
+  heißt: Konflikt-Hinweis "Termin" im Stundenplan, Warnung im
+  Planungsassistenten, Kennzeichnung in der Lehrkraft-Auswahl, und
+  Vertretungsvorschläge lassen sie weg.
+- Andere Lehrkräfte sehen bei privaten Terminen nur "Termin", nie den Titel.
+  Schüler*innen sehen davon nichts.
+- .ics: Termine aus Outlook / Google / Apple Kalender importieren und den
+  eigenen Kalender als .ics exportieren.
+
+Datenübernahme aus easySoft (oder Excel)
+----------------------------------------
+Menü "Datenübernahme" (Verwaltung). So geht es:
+ 1. In easySoft die gewünschte Liste öffnen und über die Listen- bzw.
+    Exportfunktion als Excel (.xlsx) oder CSV speichern.
+ 2. Im Portal den Datentyp wählen und die Datei hochladen.
+ 3. Die Spalten werden automatisch zugeordnet. Bitte kurz prüfen und bei
+    Bedarf korrigieren. Die Vorschau zeigt, welche Zeilen übernommen werden.
+ 4. "Importieren". Bereits vorhandene Einträge werden übersprungen, sodass
+    ein erneuter Import keine Doppelungen erzeugt.
+Empfohlene Reihenfolge: Lehrkräfte -> Schüler*innen (Kurse werden
+automatisch angelegt) -> Einrichtungen -> Einsätze -> Noten ->
+Fehlzeiten -> Stundenplan -> Termine -> Bewerber*innen.
+Neue Konten bekommen Benutzername und Startpasswort. Diese lassen sich
+direkt als CSV speichern oder als Zugangsbriefe drucken.
+Unterstützt werden .xlsx, .csv (auch mit Umlauten aus älteren Programmen)
+und .ics. Alte .xls-Dateien bitte vorher in Excel als .xlsx speichern.
+Für jeden Typ gibt es eine CSV-Vorlage zum Herunterladen.
+
+Ausbildungsgänge (mehrere Gesundheitsfachberufe)
+-----------------------------------------------
+Menü "Ausbildungsgänge" (Planung). Diese Berufe sind enthalten, jeweils mit der
+gesetzlichen Stundenverteilung der praktischen Ausbildung (Stand 11/2026):
+  OTA, ATA ............ ATA-OTA-G / ATA-OTA-APrV
+  Pflegefachfrau/-mann  PflBG / PflAPrV (Anlage 7)
+  Pflegefachassistenz . PflFAssG / PflFAssAPrV (ab 01.01.2027)
+  Notfallsanitäter*in . NotSanG / NotSan-APrV
+  MT Radiologie, MT Labor, MT Funktionsdiagnostik ... MTBG / MTAPrV
+  Physiotherapie ...... MPhG / PhysTh-APrV
+So geht es:
+- Jedem Kurs (Hauptteam) einen Ausbildungsgang zuordnen: beim Kurs unter
+  "Team verwalten" oder auf der Seite "Ausbildungsgänge" unter "Kurse".
+  Kurse ohne Zuordnung nutzen den Standard (zuerst OTA).
+- Danach richten sich Azubi-Ordner (Einsätze, Pflicht- und PA-Stunden,
+  Nachtdienst), Soll-Ist, Einsatzplanung, Noten-Fächer, Zeugnisse und
+  "Meine Ausbildung" der Azubis automatisch nach dem Beruf.
+- Testate mit Instrumententisch gibt es nur bei OTA und ATA.
+- "Stundenvorgaben" passt Mindest- und Höchststunden und den PA-Anteil an
+  (z. B. bei Landesregelungen). Berufe, die nicht genutzt werden, lassen
+  sich ausblenden.
+- Bei der Datenübernahme der Azubis kann eine Spalte "Ausbildung"/"Beruf"
+  mitgegeben werden – neue Kurse bekommen dann gleich den Ausbildungsgang.
+Anpassen (Seite "Ausbildungsgänge"):
+- "Einsätze bearbeiten": Einsätze hinzufügen, umbenennen, sortieren,
+  entfernen, Mindest-/Höchststunden, Gruppe, "freiwillig", "keine PA-Stunden".
+  Einsätze, für die schon Stunden erfasst sind, können nicht gelöscht werden.
+- Wählbare Einsätze (Wahlpflicht, Vertiefung …): Liste der Fachgebiete und
+  Regel festlegen – "Freie Eingabe", "Vorschläge" oder "Nur aus der Liste"
+  (z. B. OTA-Wahlpflicht nur Thorax-, Neuro-, Kinder-, Gefäßchirurgie).
+  Optional: "darf nicht doppelt gewählt werden". Die Regeln gelten auch
+  serverseitig.
+- "Bearbeiten": Bezeichnung, Kürzel, Rechtsgrundlage, Dauer, Stunden,
+  PA-Anteil, Nachtdienst, Testate, Prüfung, Hinweise.
+- "Neuer Ausbildungsgang": eigene Lehrgänge (leer oder als Kopie). Eigene
+  Lehrgänge lassen sich löschen, wenn kein Kurs zugeordnet ist.
+- Reihenfolge mit den Pfeilen neben der Liste ändern.
+- Einrichtungen (Stammdaten): Fachgebiete sind nach Ausbildungsgang sortiert.
+  Bei Wahlpflicht-/wählbaren Einsätzen werden die möglichen Fachgebiete
+  angeboten (z. B. Neurochirurgie). Die Einsatzplanung markiert passende
+  Einrichtungen mit ✓ – passend zum gewählten Fachgebiet der/des Azubi.
+- Einsatzplanung: Statt "Wahlpflichteinsatz 1/2" wählt man direkt das
+  Fachgebiet (z. B. Neurochirurgie). Das Portal ordnet es automatisch dem
+  freien Wahlpflicht-Platz zu und trägt es im Azubi-Ordner ein.
+- Anstellungs-Krankenhaus: im Profil der/des Azubi (Schüler*innen → Name)
+  hinterlegen. Auswahl aus den Einrichtungen. Bei der Datenübernahme kann
+  eine Spalte "Krankenhaus"/"Träger" mitgegeben werden (fehlende
+  Einrichtungen werden angelegt).
+- Einsatzplanung: Wochen, in denen der Kurs laut Stundenplan Unterricht hat,
+  erscheinen automatisch als "Schule" (schraffiert, mit Tagen im Tooltip).
+  Einsätze, die sich damit überschneiden, werden markiert; beim Planen
+  erscheint ein Hinweis. Mit dem Haken "Schule" unter der Tafel ein-/ausblenden.
+- Einsatzplanung: Sortieren/Gruppieren nach Name, Krankenhaus (Anstellung),
+  Kurs, Ausbildungsgang, aktuellem Einsatzort, Pflichtstunden-Stand,
+  verplanter Zeit oder offener Wahlpflicht – plus Filter nach Krankenhaus.
+- "Zurücksetzen" stellt bei gesetzlichen Berufen die Ausgangswerte wieder her.
+
+Hinweis: Die Stundenwerte sind sorgfältig aus den Verordnungen übernommen,
+ersetzen aber keine Prüfung durch die Schule. Landesrecht kann abweichen.
+
+Stundenplan: mehrere Stunden auf einmal
+---------------------------------------
+Beim Eintragen einer Stunde neben "Ab Stunde" die Anzahl wählen (1–6 Std.),
+z. B. für Doppel- oder Dreifachstunden. Unter "Lehrplan-Inhalt" erscheinen
+nur die Lehrpläne, die dem gewählten Kurs zugeordnet sind.
+Hinweis: Der Menüpunkt "Teams" heißt jetzt "Kurse".
+
+Stundenplan: ohne Lehrkraft, externe Dozent*innen, Lernfrei
+----------------------------------------------------------
+Lehrkraft: "– keine Lehrkraft –" plant eine Stunde ohne Lehrkraft.
+"Externe*r Dozent*in (Freitext) …" öffnet ein Namensfeld (z. B. "Dr. Muster,
+Klinikum"); bereits verwendete Namen werden vorgeschlagen. Stunden ohne
+Lehrkraft oder mit externen Dozent*innen lösen keine Lehrkraft-Konflikte aus.
+Art "Lernfrei": stundenweise (ab Stunde + Anzahl) oder ganztägig (alle noch
+freien Stunden des Tages; vorhandener Unterricht bleibt). Über "Serie / Block"
+lassen sich auch lernfreie Zeiträume (z. B. Lernwoche) anlegen. Lernfreie
+Stunden erscheinen gestreift im Plan, im Kalender der Schüler*innen und
+zählen in der Einsatzplanung nicht als "Schule". "Woche kopieren" übernimmt
+Lernfrei und externe Dozent*innen.
+
+Rahmenlehrplan Hessen (ATA/OTA)
+-------------------------------
+Lehrpläne → "Rahmenlehrplan Hessen (ATA/OTA)": legt nach dem
+Rahmenausbildungsplan ATA-OTA Hessen (HLfGP, Version 4.2 vom 30.05.2023)
+einen theoretischen und einen praktischen Lehrplan an:
+- Theorie: KS 1–9 mit Soll-Stunden (2.100) und allen Kompetenzen der
+  2. Ebene samt Ausbildungshalbjahren. Unterrichtsstunden im Stundenplan
+  lassen sich wie gewohnt verknüpfen (Soll/Ist).
+- Praxis: alle Versorgungs- und Funktionsbereiche (2.500 Std.) mit
+  Halbjahren; Ist = Ø erfasste Stunden der Kurs-Azubis, Wahlpflicht je
+  gewähltem Fachgebiet.
+- Ansichten: Liste mit Halbjahres-Filter und Halbjahres-Matrix; Drucken.
+- Beim Kurs (Kurse → Kurs verwalten) den Ausbildungsbeginn eintragen: dann
+  zeigt das Portal das aktuelle Halbjahr, Azubis sehen unter "Meine
+  Ausbildung", was ansteht, und die Einsatzplanung prüft, ob ein Einsatz im
+  jeweiligen Halbjahr laut Plan vorgesehen ist.
+Wo Tabelle und Grafik des Plans voneinander abweichen, gilt das Halbjahr
+als vorgesehen, wenn es in einer der beiden genannt ist.
+
+Noten nach Kompetenzschwerpunkten (KS)
+--------------------------------------
+Art der Leistung: Beim Eintragen einer Note "Auswahl anpassen" klicken –
+getrennt für Theorie und Praxis (z. B. OSCE, Skills-Lab-Prüfung). Die
+Gewichtung je Art steht unter Zeugnisse → Notenberechnung.
+Zeugnisse listen die Theorie-Noten je KS (mit den Fächern darunter).
+Notenberechnung (Zeugnisse → "Notenberechnung"): Standard ist jetzt
+"erst je KS, dann Mittel der KS-Noten". Alternativ: aus allen Einzelnoten
+oder je Fach.
+Theorie-Noten werden nach KS gruppiert (mit Durchschnitt je KS); Lehrkräfte
+können zwischen "Kompetenzschwerpunkt" und "Datum" umschalten.
+"KS umbenennen / hinzufügen" (Noten-Seite oder Ausbildungsgänge) ändert die
+Bezeichnungen und fügt neue hinzu. Je Beruf eigene Liste (z. B. KS I–VIII
+bei OTA/ATA, CE 01–11 in der Pflege). Nur der letzte Eintrag kann entfernt
+werden, damit bestehende Noten richtig zugeordnet bleiben.
+
+Zeugnisse & Nachweise: Briefkopf und Logo
+-----------------------------------------
+"Zeugnisse & Berichte" → "Briefkopf & Logo": Logo hochladen (PNG/JPG/WebP,
+max. 2 MB), Name der Einrichtung, Zusatzzeile, Anschrift, Fußzeile,
+Akzentfarbe und Gestaltung (Modern, Klassisch, Schlicht). Mit Vorschau.
+SVG-Logos und sehr große Bilder werden automatisch in PNG umgewandelt.
+Gilt für Zeugnisse, Bescheinigungen, Serienbriefe, Zugangsbriefe und die
+Formulare aus dem Azubi-Ordner.
+
+Microsoft 365 (Outlook, Teams, Anmeldung)
+-----------------------------------------
+Menü "Microsoft 365" (nur Verwaltung). Voraussetzungen: HTTPS und eine
+App-Registrierung in Microsoft Entra ID (die Seite führt Schritt für Schritt
+durch). Die Umleitungs-URI ist .../ms-callback.php – diese Datei muss mit
+hochgeladen werden.
+Funktionen (einzeln einschaltbar):
+- Anmelden mit Microsoft: Konten werden beim ersten Mal über die E-Mail-
+  Adresse zugeordnet. Bitte E-Mail-Adressen in der Benutzerverwaltung oder
+  per Datenübernahme hinterlegen. Alternativ verbindet jede Person ihr Konto
+  unter "Mein Profil".
+- Outlook-Kalender: belegte Outlook-Termine (nicht "frei") werden übernommen
+  und blockieren Lehrkräfte in der Stundenplanung. Für einen Abgleich auch
+  ohne geöffnetes Portal den Cronjob von der Microsoft-365-Seite beim Hoster
+  einrichten (z. B. alle 15 Minuten).
+- Portal-Termine können zusätzlich in Outlook eingetragen werden, auch als
+  Teams-Besprechung. Team-Mitglieder werden eingeladen.
+- Serienkommunikation: E-Mails aus dem eigenen Outlook-Postfach senden und
+  Mitteilungen in einen Teams-Kanal posten.
+Sicherheit: Der geheime Clientschlüssel und die Microsoft-Tokens werden
+verschlüsselt gespeichert. Der Schlüssel liegt in data/.mskey – bei einem
+Umzug mitkopieren, sonst müssen sich alle neu verbinden.
+
+Azubi-Ordner (digital)
+----------------------
+Schüler*innen finden ihn im Menü, Lehrkräfte im Profil der/des
+Schüler*in (Schaltfläche "Azubi-Ordner").
+  - Einsatznachweise: Schichtdienst-Tage im Kalender ankreuzen (antippen
+    oder über mehrere Tage ziehen; Wochentag-Kopf wählt z. B. alle Montage)
+    mit Fachgebiet, Schicht (Früh/Spät/Nacht …), Stunden pro Tag und Name
+    der unterschreibenden OP-Leitung/Praxisanleitung. Fortschrittsbalken
+    je Fachgebiet gegen die Mindeststunden, Warnung beim Nachtdienst-
+    Maximum. Die Unterschriften selbst erfolgen weiter auf dem Papier-
+    Nachweis. Die Tage werden automatisch zu Einsätzen gebündelt
+    (gleiches Fachgebiet, zusammenhängender Zeitraum); Lehrkräfte bestätigen
+    einen ganzen Einsatz mit einem Klick ("Einsatz bestätigen"). Bestätigte
+    Einträge kann der/die Azubi nicht mehr ändern.
+  - Praxisanleitung: eigener Bereich. Jede Praxisanleitung hat eine
+    Überschrift, optional eine Beschreibung, Datum, Dauer, Fachgebiet und
+    – Pflicht – den Namen der/des unterschreibenden Praxisanleiter:in. Fortschritt je Fachgebiet
+    gegen den PA-Anteil (Standard 10 %). PA-Stunden aus älteren Versionen
+    werden beim Update automatisch als Praxisanleitung übernommen.
+  - Wahlpflichteinsatz 1 und 2: Azubis legen selbst fest, welches Fachgebiet
+    das ist (Stift-Symbol auf der Karte), z. B. "Neurochirurgie".
+  - Optionaler Orientierungseinsatz: freiwillig, zählt nicht zu den
+    Pflichtstunden und hat keine PA-Stunden. Nachtdienst hat ebenfalls keine
+    eigenen PA-Stunden. Nachtschichten in anderen Einsätzen (Schicht
+    "Nachtdienst") zählen automatisch zusätzlich zum Nachtdienst.
+  - Digitale Unterschrift (ohne Papier): Einsatztage, Praxisanleitungen und
+    die Gespräche/Testate können von Praxisanleitung oder OP-Leitung digital
+    unterschrieben werden – entweder direkt auf dem Gerät der/des Azubi oder
+    per QR-Code/Link auf dem eigenen Handy, OHNE Anmeldung. Gespeichert werden
+    Unterschrift, Name, Funktion und Zeitpunkt. Ein Link ist 14 Tage gültig
+    (auf dem Gerät: 2 Stunden), nur einmal verwendbar und kann zurückgezogen
+    werden. Unterschriebene Angaben kann der/die Azubi nicht mehr ändern.
+    Die Unterschrift erscheint auch im Ausdruck. Wichtig: Der QR-Code enthält
+    die Adresse, unter der das Portal gerade geöffnet ist – also das Portal
+    über die richtige Internet-Adresse (am besten mit https) aufrufen.
+  - Testat: Für Instrumententisch I und II eigene Begriffe (Instrumente,
+    Materialien) hinzufügen und auf dem Tisch per Ziehen anordnen.
+  - Stundenvorgaben: Lehrkräfte mit Noten-Recht können Mindest-/Höchst-
+    stunden je Fachgebiet und den PA-Anteil ändern ("Stundenvorgaben").
+  - Dokumentation praktischer Einsatz: Deckblatt, Erst-, Zwischen- und
+    Abschlussgespräch mit den 21 Kriterien (Selbst- und Fremdeinschätzung)
+    – die Gesamtnote (Summe / 21) wird automatisch berechnet.
+  - Testate: Allgemeines, Patient & Indikation, Zeichnungen (direkt
+    zeichnen oder Foto hochladen), Vorbereitung, Materialien, Raumauf-
+    teilung zum Verschieben, Tischordnung, Durchführungsplanung und
+    Nachbesprechung.
+  - Alles speichert automatisch. Azubis reichen ein, die Schule markiert
+    als "geprüft" (danach für die/den Azubi gesperrt). Über "Drucken / PDF"
+    entsteht ein sauberes Formular mit Unterschriftszeilen.
+  - Berichtsheft: wöchentliche Berichte (Tätigkeiten, Unterweisungen,
+    Reflexion). Die Praxisanleitung gibt sie per QR-Code/Link oder auf dem
+    Gerät frei (mit Unterschrift) oder gibt sie mit Kommentar zurück.
+  - Geplante Praxisanleitungen: im Reiter Praxisanleitung vorausplanen und
+    mit einem Klick als durchgeführt übernehmen.
+  - Praxisbegleitung: Azubis können bei geplanten Besuchen Ort, Uhrzeit
+    und Einsatzbereich selbst angeben.
+
+
+Sicherheit (eingebaut)
+----------------------
+  - Passwörter nur als bcrypt-Hash gespeichert
+  - Alle Rechte werden auf dem Server geprüft (nicht nur in der Oberfläche)
+  - Schüler*innen erhalten vom Server nur ihre eigenen Noten/Fehlzeiten
+  - Sperre nach 5 falschen Passwörtern (5 Minuten)
+  - Sichere Cookies (HttpOnly, SameSite), Schutz gegen Cross-Site-Anfragen
+  - Hochgeladene Dateien nur für Mitglieder des jeweiligen Teams abrufbar
+
+
+Backup
+------
+Als Admin in der Benutzerverwaltung auf "Backup" klicken – lädt die komplette
+Datenbank herunter. Hochgeladene Dateien liegen in data/files/ (per FTP
+sichern). Am besten regelmäßig, z. B. wöchentlich.
+
+
+WICHTIG: Datenschutz (DSGVO)
+----------------------------
+Noten und vor allem Krankheits-/Fehlzeiten sind personenbezogene, teils
+besonders schützenswerte Daten. Bevor echte Daten von Mitschüler*innen
+eingetragen werden, muss die Schule zustimmen – in der Regel braucht es:
+  - Freigabe durch Schulleitung und Datenschutzbeauftragte*n
+  - einen Vertrag zur Auftragsverarbeitung (AVV) mit dem Webhoster
+  - einen Server-Standort in der EU
+  - eine Datenschutzerklärung und ein Impressum
+
+
+easySoft-Anbindung (eigenes Konto)
+----------------------------------
+Azubis können ihr eigenes easySoft-Konto verbinden. Das Portal übernimmt dann
+automatisch die Daten, die dieses Konto in easySoft selbst sieht:
+Noten (Leistungsnachweise, inkl. KS, Art, Gewichtung), Fehlzeiten, Einsätze
+und den Stundenplan.
+
+Einrichten (einmalig, Verwaltung): Datenübernahme -> "easySoft-Live-Anbindung"
+-> Anbindung aktivieren, Adresse prüfen (https://easysoft-wie.asklepios.com),
+Speichern. Für den Abgleich ohne geöffnetes Portal die dort angezeigte
+Cron-Adresse beim Hoster stündlich aufrufen lassen.
+
+Verbinden: Schüler*innen unter "Mein Profil" -> easySoft -> "easySoft verbinden"
+(Benutzername + Passwort von easySoft). Die Verwaltung kann das auch im Profil
+einer Schülerin / eines Schülers machen. Das Passwort wird vor dem Speichern bei
+easySoft geprüft und verschlüsselt gespeichert (Schlüssel: data/.mskey).
+
+Was passiert beim Abgleich:
+- Noten: landen in den Noten der Person, Fach = KS (z. B. "KS II"), der Titel
+  des Leistungsnachweises steht in der Bemerkung. KS IX u. a. werden im
+  Ausbildungsgang automatisch ergänzt. Übernommene Einträge werden nicht extra
+  gekennzeichnet.
+- Fehlzeiten: werden als bestätigte Fehlzeiten eingetragen.
+- Einsätze: erscheinen im Einsatzplan (Einrichtung/Bereich soweit in easySoft
+  hinterlegt, sonst "Einsatzort (noch offen)" - Bereich im Portal ergänzbar).
+- Stundenplan: wird in den Kurs-Stundenplan (Menü "Stundenplan") des Kurses
+  eingetragen und ist dort für den ganzen Kurs sichtbar, Dozent*innen als
+  externe Lehrkraft. Er erscheint nicht als Termin im Kalender. Passen die Stundenzeiten des Portals nicht zu easySoft,
+  schlägt das Portal passende Zeiten vor ("Zeiten übernehmen").
+Übernommene Einträge werden bei jedem Abgleich aktualisiert bzw. entfernt, wenn
+sie in easySoft gelöscht wurden. Selbst angelegte Einträge bleiben unberührt.
+Konten mit Zwei-Faktor-Anmeldung können nicht automatisch abgeglichen werden.
+Voraussetzung: Der Server darf ausgehende HTTPS-Verbindungen aufbauen (PHP curl
+oder allow_url_fopen).
+
+Einsatzplanung: Urlaub und Schule vorab blocken
+-----------------------------------------------
+Button "Urlaub / Schule" (oder in einer Zeile ziehen -> "Stattdessen Urlaub
+oder Schule eintragen"). Arten: Urlaub, Schule (Theorieblock), Frei/Sonstiges.
+Gilt wahlweise für einen ganzen Kurs oder eine*n einzelne*n Azubi.
+Schulblöcke reservieren die Zeit schon, bevor ein Stundenplan geschrieben ist.
+Die Blöcke erscheinen gestreift in der Planungstafel, lassen sich per Klick
+bearbeiten und per Ziehen verschieben. Einsätze, die sich mit Urlaub oder Schule
+überschneiden, werden markiert (auch im Einsatz-Dialog). Azubis sehen ihre
+eigenen Blöcke und die ihres Kurses im Kalender.
+
+Modus "Persönliche Übersicht" (Standard ab Version 27)
+------------------------------------------------------
+Das Portal dient der eigenen Übersicht der Azubis:
+- Es gibt nur einen Kurs (OTA 25/28). Er wird automatisch angelegt, alle Azubis
+  gehören automatisch dazu.
+- Den Stundenplan des Kurses liefert das easySoft-Konto der Verwaltung:
+  Admin -> Mein Profil -> easySoft verbinden. Alle Azubis sehen ihn unter
+  "Stundenplan".
+- Jede*r Azubi verbindet im Profil das eigene easySoft-Konto für Noten,
+  Fehlzeiten und Einsätze und kann alles selbst eintragen, ändern und löschen.
+  Eigene Änderungen/Löschungen werden beim nächsten Abgleich nicht überschrieben.
+- "Mein Einsatzplan": Azubis planen Einsätze (auch neue Einrichtungen), Urlaub
+  und Schulblöcke selbst auf der Planungstafel.
+- Es gibt keine Lehrkraft-Konten mehr; Praxisbegleitung, Bewerbungen, Kurse und
+  Nachrichten sind für Azubis ausgeblendet. Der Azubi-Ordner bleibt.
+Umschalten (falls nötig): Datenübernahme -> "Portal-Modus".
+
+Version 28/29: Praxisbegleitung, Erst-Anmeldung, Datenschutz, Kontoantrag
+------------------------------------------------------------------------
+- Praxisbegleitung: "Begleitung durch" ist Freitext. Azubis tragen ihre
+  Praxisbegleitungen selbst ein und bearbeiten sie.
+- Ausgeblendet (Modus Persönliche Übersicht): Lehrpläne, alle Ausbildungsgänge
+  außer OTA, Soll-Ist-Auswertung, Serienkommunikation, Zeugnisse & Berichte.
+  Kurs (Dateien, Chat) und Nachrichten sind für Azubis wieder da.
+- Erst-Anmeldung von Azubis: 1) Datenschutzerklärung zustimmen (Pflicht),
+  2) Anstellungs-Krankenhaus aus den Stammdaten wählen (oder neu eintragen) und
+  Adresse, Telefon, E-Mail und Fachgebiete ergänzen.
+- Datenschutzerklärung: Benutzerverwaltung -> "Datenschutzerklärung" ->
+  Bearbeiten. Unbedingt Betreiber/Verantwortliche*n und Kontakt eintragen, Hoster
+  ergänzen und den Text prüfen (Vorlage, keine Rechtsberatung). "Als neue
+  Version veröffentlichen" lässt alle Azubis erneut zustimmen. Öffentlich
+  abrufbar über den Link "Datenschutz" auf der Anmeldeseite.
+- Logo & Name oben links: als Verwaltung auf das Logo oben links klicken.
+- Konto beantragen: Auf der Anmeldeseite "Konto beantragen" -> Vor-/Nachname,
+  Benutzername, Passwort, dann Krankenhaus wählen und Daten ergänzen. Die
+  Verwaltung sieht Anträge in der Benutzerverwaltung (Badge) und schaltet frei
+  oder lehnt ab. Beim Freischalten werden fehlende Krankenhausdaten ergänzt.
+
+Praxisanleitungen per Tabelle (Version 30)
+------------------------------------------
+Datenübernahme -> "Praxisanleitungen": Excel- oder CSV-Datei hochladen. Spalten
+werden automatisch erkannt: Azubi (Name oder Vor-/Nachname), Datum, Uhrzeit,
+Dauer (Std.), Thema, Praxisanleiter*in, Fachgebiet, Bemerkung. Pflicht sind nur
+Azubi und Datum. Die Einträge erscheinen als geplante Praxisanleitungen im
+Kalender und Azubi-Ordner der jeweiligen Azubis. Doppelte Zeilen werden beim
+erneuten Hochladen übersprungen. "Vorlage" lädt eine leere Tabelle herunter.
+
+Version 31
+----------
+- Stundenplan: externe Dozent*innen ohne Zusatz "(extern)".
+- Benutzerverwaltung: keine Rolle "Lehrkraft" mehr (Modus Persönliche Übersicht).
+- Microsoft 365: Nur die Verwaltung verbindet ein Microsoft-Konto.
+  Neue Funktion "Dateien synchronisieren" (Microsoft 365 -> Funktionen):
+  Dateien/Ordner aus deinem OneDrive oder deinen Teams auswählen -> sie werden
+  automatisch in die Dateien des gewählten Kurses übernommen und aktuell
+  gehalten (geänderte Dateien ersetzt, gelöschte entfernt, Ordnerstruktur wie
+  im Original). Abgleich beim Öffnen des Portals (stündlich) und über die
+  Cron-Adresse (alle 30 Minuten). In der App-Registrierung die delegierten
+  Berechtigungen Files.Read.All und Team.ReadBasic.All ergänzen und die
+  Administratorzustimmung erteilen; danach dein Konto neu verbinden.
+
+Version 32
+----------
+- Einsatzplanung / Mein Einsatzplan zeigen standardmäßig die gesamte Ausbildung
+  (Ausbildungsbeginn des Kurses bis Ende, für OTA 25/28: 01.10.2025 – 30.09.2028)
+  in kompakter Wochenansicht; die Tafel springt automatisch zur aktuellen Woche.
+  3/6/12 Monate bleiben im Feld "Zeitraum" wählbar. Der Ausbildungsbeginn lässt
+  sich beim Kurs ändern.
+- Datenbank läuft jetzt im WAL-Modus (stabiler bei gleichzeitigen Zugriffen).
+  Für eine Sicherung bitte den Button "Backup" in der Benutzerverwaltung nutzen
+  oder alle Dateien data/schulportal.sqlite* zusammen kopieren.
+
+Version 33
+----------
+- Noten: Theoretische Noten und Praxisnoten liegen jetzt in EINEM Reiter
+  "Noten". Oben wechselst du zwischen "Theoretische Noten" und "Praxisnoten" –
+  beide bleiben getrennt (eigener Durchschnitt, eigene Liste).
+- Der Button "Krank melden" ist von der Startseite entfernt (Fehlzeiten
+  trägst du weiterhin unter "Fehlzeiten" ein).
+- Digitale Unterschriften lassen sich in der Benutzerverwaltung unter
+  "Funktionen" ein- und ausschalten. Standard: AUS. Dann tragen Azubis
+  Einsätze/Schichten und Praxisanleitungen einfach ein – ohne Unterschrift;
+  der Name der Praxisanleitung ist optional. Alle Buttons "Digital
+  unterschreiben" sind ausgeblendet; schon vorhandene Unterschriften bleiben
+  erhalten und sichtbar.
+- Neu: Print-Center. Die Verwaltung lädt wichtige Unterlagen hoch (mit
+  Kategorie, z. B. Formulare, Merkblätter, Checklisten). Alle Angemeldeten
+  können sie herunterladen; PDFs und Bilder lassen sich direkt drucken.
+  Tipp: Unterlagen als PDF hochladen – dann klappt "Drucken" mit einem Klick.
+- Neu: OP-Standards je Krankenhaus. Azubis können zu jedem Krankenhaus aus
+  den Stammdaten Beiträge anlegen (Tischaufbau, Instrumente/Sets, Lagerung,
+  Tipp, wichtige Info) – mit Text, Fachgebiet und bis zu 30 Bildern
+  (JPG, PNG, GIF, WebP). Alle sehen alle Beiträge; bearbeiten/löschen kann
+  nur, wer den Beitrag erstellt hat – und die Verwaltung.
+  Bitte keine Patient*innen oder Patientendaten fotografieren.
+  Ein Krankenhaus mit OP-Standards lässt sich erst löschen, wenn dessen
+  Beiträge entfernt sind.
+
+Version 34
+----------
+- Kurs: Im Seitenbalken steht jetzt direkt "OTA 25/28". Ein Klick öffnet den
+  Kurs ohne Umweg über eine Kursauswahl. Die Reiter "Aufgaben" und
+  "Unterteams" sind entfernt (Persönliche Übersicht). Auf der Startseite
+  ersetzt "Instrument des Tages" die Kachel "Offene Aufgaben".
+- Neu im Kurs: Reiter "Instrumentenkunde" mit 63 wichtigen OP-Instrumenten
+  (Schneiden, Pinzetten, Klemmen & Fasszangen, Nadelhalter, Wundhaken,
+  Spreizer, Knocheninstrumente, Sauger, Laparoskopie, Sonstiges). Jedes
+  Instrument hat eine Schemazeichnung, Aussehen & Merkmale, Verwendung und
+  Tipps fürs Instrumentieren. Mit Suche, Filter nach Gruppe und Bereich/Sieb
+  und einem Lernmodus (Namen verdeckt, zum Aufdecken antippen).
+- Jede*r kann zu jedem Instrument echte Fotos hochladen (z. B. aus dem Sieb).
+  Das erste Foto ersetzt dann die Zeichnung. Fotos entfernen kann, wer sie
+  hochgeladen hat, und die Verwaltung.
+- Azubis können eigene Instrumente hinzufügen und diese selbst bearbeiten.
+  Die vorgegebene Liste bearbeitet und löscht nur die Verwaltung. Die
+  Standardliste wird einmalig angelegt – gelöschte Einträge kommen nicht
+  wieder.
+- Bitte die Texte der Standardliste fachlich prüfen und an die Gepflogen-
+  heiten eurer Häuser anpassen (Bearbeiten im Instrument).
+
+Version 35
+----------
+- easySoft-Stundenplan: Hinweise zu einer Stunde (z. B. "Hinweis für
+  Teilnehmer", Bemerkungen) werden mit übernommen und im Stundenplan in der
+  jeweiligen Stunde mit einem Info-Symbol angezeigt (auch auf der Startseite
+  unter "Heute"). Bei jeder Synchronisierung werden sie aktualisiert.
+- "Meine Ausbildung": Die erste Kachel ("… Ausbildungshalbjahr – das steht
+  an") wurde entfernt.
+
+Version 36
+----------
+- "Instrumentenkunde" ist jetzt ein eigener Menüpunkt links im Seitenbalken,
+  direkt zwischen "OP-Standards" und "Print-Center" (nicht mehr im Kurs).
+- Echte Fotos zu Instrumenten: In jedem Instrument gibt es den Bereich
+  "Echtes Foto hinzufügen":
+    1. "Eigenes Foto hochladen" (z. B. Handyfoto aus dem Sieb), oder
+    2. "Auf Wikimedia Commons suchen" öffnet die passende Bildersuche.
+       Gefällt dir ein Bild, die Adresse der Bildseite kopieren
+       (…/wiki/File:…), einfügen und "Übernehmen" klicken.
+  Der Server lädt das Bild dann selbst herunter und speichert es im Portal –
+  mit Urheber und Lizenz, die unter dem Foto angezeigt werden (das verlangen
+  die freien Lizenzen). Andere Internetseiten werden aus Sicherheitsgründen
+  nicht angenommen. Voraussetzung: Der Webhoster erlaubt ausgehende
+  Verbindungen (bei IONOS, Strato, all-inkl usw. normalerweise der Fall).
+  Das erste Foto ersetzt die Schemazeichnung.
+
+Version 37
+----------
+- Neue Funktionen für Benutzer (Benutzerverwaltung → Benutzer bearbeiten →
+  "Funktionen in der Klasse"):
+    * Klassensprecher*in – darf Infos im Kurs veröffentlichen.
+    * Klassenkassenverwaltung – verwaltet die Klassenkasse.
+  Die Person bleibt Schüler*in mit allen eigenen Funktionen. Die Funktionen
+  erscheinen als Abzeichen in der Benutzerliste und bei den Kursmitgliedern.
+- Infos im Kurs posten dürfen nur noch Klassensprecher*innen und Personen
+  mit der Berechtigung "Infos in Teams veröffentlichen" (und die Verwaltung).
+- Neuer Menüpunkt "Klassenkasse":
+    * Alle sehen Kassenstand, eingezahlte Beiträge, sonstige Einnahmen,
+      Ausgaben, den Fortschritt und die Liste der Einnahmen/Ausgaben.
+    * Jede*r sieht den eigenen Beitrag (rot, wenn noch etwas offen ist) –
+      aber NICHT, was andere eingezahlt haben.
+    * Die Kassenverwaltung legt das Soll pro Person fest (bei Bedarf
+      für einzelne abweichend), sieht die Tabelle aller Schüler*innen
+      (rot = muss noch zahlen), bucht Einzahlungen, Einnahmen (z. B.
+      Leergut) und Ausgaben und kann Buchungen ändern oder löschen.
+
+Version 38
+----------
+- Darstellung (Mein Profil → Darstellung):
+    * Drei Farbmodi: Hell, Dunkel und neu "Ultra Dark" – reines Schwarz für
+      OLED-Displays (spart Akku, angenehm bei Nacht).
+    * 18 Akzentfarben zur Auswahl plus ein Farbrad für jede beliebige Farbe
+      (Farbton/Sättigung im Rad, Helligkeit per Regler, Farbcode eingebbar).
+      Eigene Farben werden automatisch so angepasst, dass Schrift und
+      Buttons gut lesbar bleiben (Kontrast nach WCAG) – im hellen Modus
+      dunkler, im dunklen Modus heller.
+    * Farbmodus und Akzentfarbe werden jetzt im Konto gespeichert und gelten
+      auf allen Geräten, auf denen man angemeldet ist.
+  Der Mond/Sonne-Knopf oben rechts wechselt weiterhin schnell zwischen Hell
+  und Dunkel.
+
+Version 39
+----------
+- Erstanmeldung und Kontoantrag fragen jetzt ausdrücklich nach der
+  OP-Leitung des Krankenhauses: Name (optional), Telefonnummer * und
+  E-Mail-Adresse * – mit dem Hinweis, nicht die Zentrale anzugeben.
+  Telefon/E-Mail der Zentrale sind nur noch optional.
+  Sind die Daten der OP-Leitung für ein Krankenhaus schon hinterlegt, sind
+  die Felder beim Kontoantrag freiwillig.
+- Die E-Mail-Adressen werden auf Gültigkeit geprüft.
+- In den Stammdaten (Einrichtung bearbeiten) gibt es den Bereich
+  "OP-Leitung". Die Kontaktdaten werden bei der Einrichtung, auf der
+  Krankenhaus-Seite unter OP-Standards und bei Kontoanträgen angezeigt –
+  Telefon und E-Mail direkt anklickbar.
+
+Version 40
+----------
+- Kurse → Dateien: Neue Vorschau. Ein Klick auf den Dateinamen oder auf
+  "Vorschau" öffnet die Datei im Vollbild-Fenster, ohne sie herunterzuladen.
+    * Bilder (JPG, PNG, GIF, WebP, SVG …), PDF, Video (MP4, WebM, MOV) und
+      Audio (MP3, M4A, WAV …) direkt im Browser
+    * Textdateien (TXT, Markdown, JSON, Code …) und CSV als Tabelle
+    * Word (.docx), Excel (.xlsx, mit allen Tabellenblättern) und
+      PowerPoint (.pptx, Folientexte) als vereinfachte Vorschau
+    * andere Formate (z. B. ZIP, alte .doc/.xls) → Hinweis + Herunterladen
+  Mit ← / → blättert man durch die Dateien im Ordner, Esc schließt.
+  Buttons: In neuem Tab öffnen, Herunterladen, Schließen.
+- Sicherheit: Vorschauen werden nur für sichere Dateitypen "inline"
+  ausgeliefert, Textdateien immer als reiner Text, mit gesperrter
+  Skriptausführung. Videos lassen sich vor- und zurückspulen.
+
+Version 41
+----------
+- Behoben: PDF-Vorschau zeigte "… hat die Verbindung abgelehnt". Ursache war
+  der Schutz gegen Einbetten (X-Frame-Options: DENY), der auch die eigene
+  Vorschau blockiert hat. Datei-Vorschauen (…&inline=1) dürfen jetzt
+  innerhalb des Portals eingebettet werden – von fremden Seiten weiterhin
+  nicht (Content-Security-Policy frame-ancestors 'self').
+  Betrifft auch "Drucken" im Print-Center. Die .htaccess wurde ebenfalls
+  angepasst (bitte mit hochladen – sie ist eine versteckte Datei).
+
+Version 42
+----------
+- Neuer Menüpunkt "Anatomie Bücher" (links, über dem Print-Center):
+    * Die Verwaltung lädt Bücher hoch (mehrere auf einmal) und ordnet sie
+      einem Thema zu (z. B. Atlas, Bewegungsapparat, Physiologie).
+    * Alle sehen die Bücher als Regal mit Cover, können nach Titel suchen und
+      nach Thema filtern.
+    * PDF-Bücher lassen sich mit "Lesen" direkt im Portal öffnen (mit ← / →
+      zum nächsten Buch blättern); alle Formate (PDF, EPUB …) kann man
+      herunterladen.
+    * Verwaltung: Titel und Thema ändern, eigenes Cover-Bild hochladen
+      (ohne Bild wird ein Cover mit dem Titel erzeugt), Bücher löschen.
+  Hinweis: Bitte nur Bücher hochladen, die geteilt werden dürfen (z. B. frei
+  lizenzierte Lehrbücher oder mit Erlaubnis). Für große PDF-Bücher muss die
+  maximale Upload-Größe beim Hoster ausreichend hoch sein (.user.ini).
+
+Version 43
+----------
+- Anatomie Bücher sind jetzt "nur Ansicht":
+    * Kein Herunterladen-Button mehr; im Lesefenster sind die PDF-Leiste
+      (Download, Drucken) und "In neuem Tab öffnen" ausgeblendet, Rechtsklick
+      ist gesperrt.
+    * Der Server liefert Bücher an Azubis nur noch zur Anzeige im Portal aus –
+      direkter Download, Öffnen der Adresse in einem eigenen Tab und Abruf per
+      Skript werden abgelehnt. (Die Verwaltung kann ihre Dateien weiterhin
+      abrufen.)
+    * Bücher werden nur noch als PDF angenommen.
+  Wichtig: Was ein Browser anzeigt, lässt sich nie zu 100 % schützen
+  (z. B. Bildschirmfotos). Die Sperren verhindern aber das einfache
+  Herunterladen und Weitergeben der Datei.
+- Titelbild: Auf jeder Buchkarte gibt es für die Verwaltung den Button
+  "Titelbild" – Bild auswählen, fertig. Ändern/Entfernen auch unter
+  "Bearbeiten". Ohne Titelbild wird automatisch eines mit dem Buchtitel
+  erzeugt.
+
+Version 44
+----------
+- Erstanmeldung und Kontoantrag: Telefon und E-Mail der OP-Leitung sind
+  keine Pflichtfelder mehr. Die Felder bleiben sichtbar und können
+  freiwillig ausgefüllt werden (eine eingegebene E-Mail wird weiterhin auf
+  Gültigkeit geprüft).
+
+Version 45
+----------
+- easySoft-Abgleich entlastet:
+    * Automatischer Abgleich standardmäßig nur noch alle 14 Tage (vorher alle
+      6 Stunden). Einstellbar unter Datenübernahme → easySoft-Live-Anbindung:
+      "Nur manuell", alle 7, 14 oder 30 Tage.
+    * "Jetzt abgleichen" funktioniert jederzeit – pro Konto höchstens alle
+      15 Minuten (Schutz vor Mehrfachklicks). In config.php änderbar mit
+      define('ES_MIN_GAP_MIN', 15);
+    * Der Cronjob (es_cron) gleicht pro Aufruf höchstens 5 Konten mit kurzer
+      Pause ab und tut bei "Nur manuell" nichts. Einmal täglich reicht.
+
+Version 46
+----------
+- Behoben: Im Azubi-Ordner war der Kalender unter "Schichten/Stunden
+  eintragen" verschoben (seit Version 38). Ursache war ein Namenskonflikt
+  mit dem neuen Farbrad in "Darstellung". Kalender und Farbrad werden jetzt
+  wieder korrekt angezeigt.
+
+Version 47
+----------
+- iPhone-Fotos (HEIC/HEIF) können jetzt überall hochgeladen werden, wo bisher
+  nur JPG/PNG/WebP ging: OP-Standards, Instrumentenkunde, Titelbilder der
+  Bücher, Profil- und Kursbilder, Fotos im Azubi-Ordner, Logo, Print-Center.
+  Sie werden automatisch in JPG umgewandelt (max. 3000 px lange Seite):
+    1. im Browser – klappt in Safari (Mac) und auf iPhone/iPad,
+    2. sonst auf dem Server – nur wenn der Hoster ImageMagick/Imagick mit
+       HEIC-Unterstützung bietet,
+    3. sonst erscheint ein Hinweis (in Safari bzw. am iPhone hochladen oder am
+       iPhone: Einstellungen → Kamera → Formate → "Maximale Kompatibilität").
+  Dateien unter Kurse → Dateien werden weiterhin unverändert gespeichert.
+  iPhone-Fotos sind oft 2–5 MB groß – die Upload-Grenze des Hosters muss
+  dafür reichen (.user.ini).
+
+Version 48
+----------
+- Klassenkasse: Unter "Soll & Zweck" gibt es jetzt zwei Arten:
+    * Fester Betrag (wie bisher) oder
+    * Monatlicher Beitrag: Betrag pro Monat, Startmonat und optional
+      Endmonat. Das Soll steigt am 1. jedes Monats automatisch (z. B. 5 €
+      ab Oktober → im Dezember 15 €). Eine Vorschau zeigt das aktuelle Soll.
+  Für einzelne Personen lässt sich ein eigener Monatsbeitrag festlegen
+  (0 € = befreit). Azubis sehen ihren Monatsbeitrag und was bisher fällig ist.
+- easySoft: Bricht der easySoft-Server die Verbindung ab ("unexpected eof"),
+  zeigt das Portal jetzt eine verständliche Meldung statt des technischen
+  Fehlertexts.
+
+Version 49
+----------
+- OP-Standards: Auf jeder Krankenhaus-Seite gibt es jetzt drei Reiter:
+    * Beiträge & Fotos (wie bisher)
+    * Richtkarten: je Eingriff (z. B. Lap. Cholezystektomie) mit Fachgebiet,
+      Operateur*in (optional), Lagerung, den benötigten Sieben, Materialien
+      und technischen Geräten (mit Anzahl und Hinweis) sowie Besonderheiten.
+      Suche, Filter nach Fachgebiet, Ansicht und Drucken.
+    * Siebe, Materialien & Geräte: Liste je Krankenhaus mit Details
+      (Inhalt, Hersteller, Lagerort …).
+  Jede*r kann für jedes Krankenhaus Siebe, Materialien und Geräte ergänzen
+  und Richtkarten anlegen bzw. ergänzen. Neue Bezeichnungen aus einer
+  Richtkarte landen automatisch in der Liste. Löschen kann nur, wer den
+  Eintrag angelegt hat – und die Verwaltung.
+
+----------------------------------------------------------------
+Version 50
+----------------------------------------------------------------
+- Kurs → Dateien: mehrere Dateien auf einmal verschieben. Kästchen
+  anhaken (oder „Alle auswählen“) → „Verschieben …“ → Zielordner.
+  Eigene Dateien darf jede*r verschieben, alle Dateien nur, wer den
+  Kurs verwaltet.
+- Übersicht: Praxisbegleitungen, deren Lehrkraft-Konto gelöscht wurde,
+  zeigen nicht mehr „(Gelöschter Benutzer)“, sondern die eingetragene
+  Begleitperson bzw. „–“.
+- Passwort vergessen: Die Anfrage funktioniert jetzt mit Benutzername,
+  E-Mail-Adresse oder vollständigem Namen. Offene Anfragen stehen in der
+  Benutzerverwaltung ganz oben und zusätzlich als Hinweis auf der
+  Übersicht der Verwaltung.
+- Neue Einzelberechtigung „Anatomie-Bücher hochladen & verwalten“
+  (Benutzerverwaltung → Person → Berechtigungen). Standard: nur Admin.
+- easySoft: Praxisnoten werden mit übernommen – Leistungsnachweise mit
+  Praxisbezug (Praxisbeurteilung, Praxisanleitung, Einsatzbeurteilung …)
+  landen unter Noten → Praxis, außerdem eine Note an einem Einsatz als
+  „Praxisbeurteilung (Einsatz)“. Die Erkennung beruht auf den Namen der
+  Felder; bitte nach dem ersten echten Abgleich kontrollieren.
+- Neuer Bereich „Hilfe & FAQ“ ganz unten in der Seitenleiste, mit Suche.
+  Der Admin kann die FAQ direkt bearbeiten (Hilfe → „FAQ bearbeiten“
+  oder Benutzerverwaltung → Karte „Hilfe & FAQ“): Fragen und Kategorien
+  ändern, ergänzen, sortieren, löschen, Kategorien nur für
+  Verwaltung/Lehrkräfte sichtbar machen, Standard wiederherstellen.
+- Seitenleiste in Kategorien gegliedert: Ausbildung, Wissen & OP,
+  Klasse & Kommunikation, Planung, Verwaltung, Support.
+
+----------------------------------------------------------------
+Version 51
+----------------------------------------------------------------
+- Startseite frei anpassbar: Übersicht → „Startseite anpassen“.
+  Jede*r wählt die eigenen Kacheln, sortiert sie (Ziehen oder ← →) und
+  stellt pro Kachel die Größe S, M oder L ein. Die Kacheln werden
+  automatisch lückenlos angeordnet (Desktop, Tablet und Handy).
+  Gespeichert im Konto; „Standard“ setzt zurück. Neue Kacheln u. a.:
+  Mein Einsatz, Praxisbegleitung, Klassenkasse, Mitazubis, Mein Status,
+  Schnellzugriff, Anatomie Bücher – dazu alle bisherigen Bausteine
+  (Fristen, Fehlzeiten-Ampel, Einsatzwechsel, Konflikte …).
+  Eine früher gespeicherte Auswahl wird automatisch übernommen.
+- Einrichtung (Anstellung) ändern: Mein Profil → „Meine Einrichtung“.
+  Für Azubis und für den Admin (eigene Anstellung). Für einzelne Azubis
+  kann der Admin sie weiterhin auf deren Seite ändern.
+- Mitazubis: neuer Eintrag in der Seitenleiste. Profile anderer Azubis mit
+  aktuellem Einsatz, Handynummer, Profilbild und Status. Jede*r legt unter
+  Mein Profil → „Mein Steckbrief für Mitazubis“ selbst fest, was geteilt
+  wird (Standard: Einsatz, Handynummer, Profilbild, Status; optional
+  Krankenhaus und E-Mail). „Vorschau“ zeigt das eigene Profil aus Sicht
+  der anderen. Ein nicht freigegebenes Profilbild liefert der Server
+  anderen Azubis gar nicht erst aus.
+  NOTEN UND FEHLZEITEN WERDEN NIE AN ANDERE AZUBIS ÜBERTRAGEN – der Server
+  schickt sie nur an die Person selbst und an berechtigte Lehrkräfte.
+- Datenbank-Update (Version 19) läuft beim ersten Aufruf automatisch.
+
+----------------------------------------------------------------
+Version 52  (für Azubis: V.1.0.1)
+----------------------------------------------------------------
+- Neuer Name und eigenes Logo: Das Portal heißt jetzt „Lumen – das
+  OTA-Portal“. Logo: OP-Leuchte am Gelenkarm mit Lichtkegel
+  (Datei lumen-logo.svg, z. B. für Aushänge oder als App-Symbol).
+  Asklepios kommt in der Oberfläche nicht mehr vor (Titel, Anmeldeseite,
+  Seitenleiste, Favicon, Kalender-Export, Fußzeilen, Datenschutz-Vorlage).
+  Beim ersten Aufruf entfernt ein Datenbank-Update (Version 20) einmalig
+  einen früher eingetragenen Seitenleisten-Namen bzw. ein hochgeladenes
+  Seitenleisten-Logo. Ein eigener Name/ein eigenes Logo kann weiterhin
+  per Klick auf das Logo oben links gesetzt werden.
+  Der Briefkopf für Zeugnisse/Berichte (Name der Schule) bleibt
+  unverändert und wird weiter unter Stammdaten → Briefkopf gepflegt.
+  Die easySoft-Adresse (easysoft-wie.asklepios.com) bleibt, weil das die
+  echte Server-Adresse ist.
+- Versionsnummer für Azubis: V.1.0.1 (oben links und auf der
+  Anmeldeseite). Die interne Versionsnummer (APP_VERSION) zählt weiter.
+- Changelog: neuer Eintrag ganz unten in der Seitenleiste (Support).
+  Zeigt die für Azubis relevanten Änderungen, neueste Version oben;
+  ein „Neu“-Hinweis erscheint, bis man ihn gelesen hat.
+  Der Admin bearbeitet ihn über „Changelog bearbeiten“: Versionen
+  hinzufügen (nächste Nummer wird vorgeschlagen), Datum, Überschrift,
+  ein Punkt pro Zeile, sortieren, löschen, mitgelieferte Fassung
+  wiederherstellen. Trägt der Admin eine höhere Version ein, wird diese
+  auch oben links angezeigt.
+- Kleiner Fehler behoben: Bestätigungsdialoge beim Zurücksetzen der
+  Startseite bzw. der FAQ schlossen sich nicht von selbst.
+
+----------------------------------------------------------------
+Version 53  (für Azubis: V.1.0.2)
+----------------------------------------------------------------
+- easySoft: Einsatzpläne werden nicht mehr übernommen (Option entfernt).
+  Die Einsatznoten (Note/Beurteilung eines Einsatzes) werden weiterhin
+  übernommen – sie gehören jetzt zur Option „Noten“. Früher übernommene
+  Einsätze bleiben stehen, werden beim Abgleich nicht mehr verändert und
+  können normal bearbeitet oder gelöscht werden.
+- Einsatzplanung → neuer Reiter „Einfache Planung“ (Standard): je Azubi
+  eine Liste der Einsätze mit Status, Überschneidungs-Hinweis und den noch
+  nicht geplanten Fachgebieten (Klick darauf = Einsatz anlegen, Beginn wird
+  auf den nächsten Montag nach dem letzten Einsatz vorgeschlagen).
+  Die Planungstafel (Drag & Drop) und die Kapazitäten gibt es weiterhin.
+- Mehrere Einsätze gleichzeitig löschen: Kästchen anhaken (einzeln, je Azubi
+  oder alle; Schnellauswahl „Vergangene“ bzw. „Aus easySoft übernommene“)
+  → „… löschen“. Admin: alle; Azubis: nur die eigenen.
+- „Plan hochladen“ in „Mein Einsatzplan“ (Azubis): PDF, Excel (.xlsx),
+  CSV, Word (.docx), OpenDocument (.odt/.ods) oder Text. Zeilen mit von/bis-
+  Datum werden erkannt (auch „05.01.–27.02.2026“ und Excel-Datumswerte),
+  Fachgebiet und Einrichtung werden zugeordnet, unbekannte Einrichtungen
+  neu angelegt, „Urlaub“/„Schule“-Zeilen als Urlaub/Schulblock übernommen.
+  Vor dem Übernehmen gibt es eine Vorschau zum Prüfen; schon vorhandene
+  Zeiträume sind abgewählt. PDFs werden auf dem Server ohne Zusatzprogramme
+  gelesen (die Datei wird nicht gespeichert); Fotos/Scans gehen nicht.
+
+----------------------------------------------------------------
+Version 54  (für Azubis: V.1.0.3)
+----------------------------------------------------------------
+Soziales
+- Reaktionen (👍 ❤️ 😂 🎉 😮 🙏) und Kommentare unter jedem Beitrag.
+  Kommentare löschen: Verfasser*in, Beitrags-Autor*in, Kursverwaltung, Admin.
+- Neuer Bereich „Treffpunkt“ (Klasse & Kommunikation):
+  · Kudos-Wand: Mitazubis danken/loben (6 Kategorien), Top 3 der letzten
+    30 Tage, Reaktionen. Entfernen: Absender*in, Empfänger*in, Admin.
+  · Fragen & Antworten: Fragen mit Thema, Antworten, Abstimmen (▲),
+    „Hat geholfen“ (nur Fragesteller*in/Admin), Suche und Filter.
+  · Hinweiszahl in der Seitenleiste bei neuen Kudos für dich/neuen Fragen.
+Lerngruppen & Spaces (nur persönlicher Modus)
+- Jede*r Azubi kann Spaces mit Mitgliedern aus dem Kurs anlegen
+  (technisch: Unterteams des Kurses). Reiter: Beiträge (alle Mitglieder
+  dürfen posten), Chat, To-dos (Zuständig, fällig bis, erledigt von),
+  Notizen (gemeinsam, mit Warnung bei gleichzeitigen Änderungen),
+  Dateien, Mitglieder. Ersteller*in verwaltet den Space; „Space verlassen“
+  für alle, das letzte Mitglied löscht ihn damit.
+- Datenschutz: Der Admin bekommt fremde Spaces nicht mehr angezeigt,
+  solange er kein Mitglied ist.
+Wissen & OP
+- Neue Bereiche: Nahtmaterial & Nadeln, OP-Lagerungen, Hygiene &
+  Sterilgut, Geräte & Technik (je 4–7 Grundlagen-Artikel) und
+  Fachbegriffe & Lernkarten (35 Begriffe, Lernkarten, Quiz).
+  Alle dürfen ergänzen/verbessern; löschen nur Verfasser*in/Admin,
+  mitgeliefertes Grundwissen nur Admin. Formatierung: ## Überschrift,
+  - Liste, 1. Liste, **fett**. Hinweis „Hausstandard geht vor“ überall.
+Sonstiges
+- Startseiten-Kacheln „Treffpunkt“ und „Fachbegriff des Tages“.
+- Seitenleisten-Gruppen ein-/ausklappbar (wird im Browser gemerkt).
+- Datenbank-Update (Version 21) läuft beim ersten Aufruf automatisch.
+
+----------------------------------------------------------------
+Version 56  (für Azubis: V.1.0.5)
+----------------------------------------------------------------
+Über 600 Fachbegriffe
+- „Fachbegriffe & Lernkarten“ enthält jetzt 609 Fachbegriffe in 13 Themen:
+  Lage & Richtung, Wortbausteine, Anatomie, Chirurgie & Eingriffe,
+  Diagnosen & Krankheitsbilder, Anästhesie & Notfall, Hygiene & Sterilgut,
+  Instrumente & Material, Wunde & Naht, Untersuchung & Diagnostik,
+  Unfallchirurgie & Orthopädie, Gynäkologie & Urologie, Pharmakologie &
+  Allgemeines. Das Thema steht im Feld „tags“.
+- Themen-Filter, A–Z-Sprungleiste (bleibt beim Scrollen oben stehen),
+  Suche in Begriff und Erklärung. Lernkarten und Quiz laufen auch pro Thema.
+- Beim Update (Einstellung wiki_seed → 3): unveränderte Grundwissen-
+  Einträge werden aktualisiert, von Azubis/Admin bearbeitete Einträge
+  behalten ihren Text (bekommen nur das Thema), selbst angelegte Begriffe
+  werden nie angefasst – auch nicht, wenn es denselben Begriff neu gibt.
+- Die Erklärungen sind kurze Lernhilfen und ersetzen kein Lehrbuch. Bitte
+  bei Bedarf fachlich gegenlesen; Korrekturen gehen direkt per „Bearbeiten“.
+
+Schneller
+- Das Wissen (OP-Standards, Lagerungen, Fachbegriffe …) wird nicht mehr bei
+  jeder Aktualisierung mitgeschickt, sondern erst geladen, wenn man einen
+  Wissens-Bereich öffnet (Aktion wiki_list, GET). Die Status-Antwort enthält
+  nur noch eine Versionskennung (wikiV); ändert sie sich, wird neu geladen.
+- Hochladen: index.html, api.php, LIESMICH.txt (.htaccess unverändert).
+
+Version 55  (für Azubis: V.1.0.4)
+----------------------------------------------------------------
+Schneller laden
+- .htaccess (bitte mit hochladen!): Komprimierung (Brotli/Deflate) für
+  HTML, CSS, JS, JSON und SVG – index.html wird statt ≈1 MB mit ≈0,3 MB
+  übertragen. index.html darf jetzt im Browser zwischengespeichert werden
+  („no-cache“ = bei jedem Aufruf kurz nachfragen, 304 statt Neudownload);
+  nach einem Update ist trotzdem sofort die neue Version da.
+  Die frühere Regel, die auch Bilder der API vom Zwischenspeichern
+  ausgeschlossen hat, ist entfernt – Profilbilder, Logos usw. werden jetzt
+  im Browser gecacht (die Adressen enthalten eine Versionsnummer).
+- API: Antworten ab 1 KB werden gzip-komprimiert (Daten ≈ −70 %).
+- Automatisches Aktualisieren (alle 6 s): Der Server schickt eine
+  Prüfsumme; hat sich nichts geändert, kommt nur „unverändert“ (≈50 Byte)
+  statt aller Daten (≈90 KB). Spart viel mobiles Datenvolumen und Akku.
+- Der Code bleibt bewusst unverkleinert (lesbar), damit spätere Änderungen
+  einfach bleiben; Verkleinern hätte nach Komprimierung nur ≈8 % gebracht.
+OP-Lagerungen
+- 22 Artikel, nach Lagerungsart gruppiert: Grundprinzipien, Hilfsmittel,
+  Adipositas; Rückenlage, Strumalagerung, Spreizlage (French Position),
+  Kniearthroskopie, Sectio (Linksneigung); Trendelenburg und
+  Anti-Trendelenburg; Bauchlage, Knie-Ellenbogen-Lage, Klappmesserlage;
+  Seitenlage, Nierenlagerung, Thorakotomie-Lagerung; Steinschnittlage,
+  Lloyd-Davies; Beach-Chair, sitzende Lagerung (Neurochirurgie);
+  Extensionstisch; Dreipunkt-Kopfklemme (Mayfield).
+- Update bestehender Installationen: Unveränderte Grundwissen-Artikel
+  werden aktualisiert, von Azubis bearbeitete Artikel bleiben inhaltlich
+  unangetastet (nur ihre Schlagwörter werden für die Gruppierung ergänzt).
